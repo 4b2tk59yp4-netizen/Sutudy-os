@@ -1,0 +1,11 @@
+{
+  "appId": "com.studyos.app",
+  "appName": "STUDY OS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}

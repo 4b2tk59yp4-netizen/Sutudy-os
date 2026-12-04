@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="STUDY OS" />
+  <meta name="theme-color" content="#090c14" />
+  <title>STUDY OS — Школьный центр управления</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-base: #eef2f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-bg-elevated: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(15, 23, 42, 0.05);
+      --glass-shadow: 0 12px 36px -8px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+      --input-bg: rgba(255, 255, 255, 0.65);
+      --dock-bg: rgba(255, 255, 255, 0.72);
+    }
+
+    html.dark {
+      --bg-base: #070a12;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --glass-bg: rgba(22, 28, 45, 0.56);
+      --glass-bg-elevated: rgba(30, 38, 60, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+      --glass-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.55), 0 4px 14px -2px rgba(0, 0, 0, 0.3);
+      --input-bg: rgba(15, 20, 35, 0.65);
+      --dock-bg: rgba(20, 26, 42, 0.74);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top, 12px);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 16px));
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* Живой фон Liquid Glass */
+    .liquid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(75px);
+      opacity: 0.55;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    html.dark .orb { opacity: 0.36; }
+    .orb-1 {
+      width: 320px; height: 320px;
+      top: -80px; left: -60px;
+      background: radial-gradient(circle, #38bdf8, #3b82f6);
+    }
+    .orb-2 {
+      width: 340px; height: 340px;
+      top: 32%; right: -90px;
+      background: radial-gradient(circle, #a855f7, #ec4899);
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 300px; height: 300px;
+      bottom: -60px; left: 12%;
+      background: radial-gradient(circle, #10b981, #06b6d4);
+      animation-delay: -12s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(22px, -28px) scale(1.07); }
+      100% { transform: translate(-18px, 20px) scale(0.96); }
+    }
+
+    /* Стеклянные поверхности */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), var(--glass-highlight);
+    }
+
+    .glass-modal {
+      background: var(--glass-bg-elevated);
+      backdrop-filter: blur(36px) saturate(200%);
+      -webkit-backdrop-filter: blur(36px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), var(--glass-highlight);
+    }
+
+    .glass-dock {
+      background: var(--dock-bg);
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32), var(--glass-highlight);
+    }
+
+    /* Исправление багов iOS WebKit с <input type="time"> и <select> в flex/grid */
+    .glass-input {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 500;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-input:focus {
+      border-color: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    input[type="time"].glass-input,
+    input[type="date"].glass-input {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="time"]::-webkit-date-and-time-value {
+      text-align: center;
+      margin: 0 auto;
+    }
+
+    .select-wrap {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+    .select-wrap select.glass-input {
+      padding-right: 32px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .select-wrap::after {
+      content: "⌄";
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-56%);
+      font-size: 16px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .spring-press {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    .spring-press:active {
+      transform: scale(0.96);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div class="liquid-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Верхняя шапка -->
+  <header class="max-w-md mx-auto px-4 pt-3 pb-2 flex items-center justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]"></span>
+        <span class="text-[11px] font-semibold uppercase tracking-[0.16em] opacity-65">STUDY OS</span>
+      </div>
+      <h1 id="header-title" class="text-2xl font-bold tracking-tight mt-0.5">Расписание</h1>
+      <p id="header-subtitle" class="text-xs opacity-65 mt-0.5"></p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="toggleTheme()" aria-label="Сменить тему" class="glass-card spring-press w-10 h-10 rounded-full flex items-center justify-center text-base">
+        <span id="theme-icon">☀️</span>
+      </button>
+      <button onclick="openSettingsModal()" aria-label="Настройки и бэкап" class="glass-card spring-press w-10 h-10 rounded-full flex items-center justify-center text-base">
+        ⚙️
+      </button>
+    </div>
+  </header>
+
+  <!-- Основной контейнер -->
+  <main class="max-w-md mx-auto px-4 pt-2 space-y-4">
+    <!-- ВКЛАДКА 1: РАСПИСАНИЕ -->
+    <section id="tab-schedule" class="space-y-3.5">
+      <!-- Переключатель дней недели -->
+      <div id="day-selector" class="glass-card p-1.5 rounded-2xl grid grid-cols-6 gap-1"></div>
+
+      <!-- Баннер текущего/следующего урока -->
+      <div id="live-status-banner" class="hidden glass-card rounded-2xl p-3.5 flex items-center justify-between"></div>
+
+      <!-- Список уроков -->
+      <div id="schedule-list" class="space-y-2.5"></div>
+
+      <button onclick="openLessonModal()" class="glass-card spring-press w-full py-3.5 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 text-sky-400">
+        <span class="text-lg leading-none">+</span> Добавить урок
+      </button>
+    </section>
+
+    <!-- ВКЛАДКА 2: ОЦЕНКИ -->
+    <section id="tab-grades" class="hidden space-y-3.5">
+      <!-- Сводная карточка GPA -->
+      <div class="glass-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs uppercase tracking-wider opacity-65 font-semibold">Общий средний балл</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="overall-gpa" class="text-4xl font-extrabold tracking-tight">4.65</span>
+              <span id="gpa-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">Отлично</span>
+            </div>
+          </div>
+          <button onclick="openGradeModal()" class="spring-press px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-sky-500/25">
+            + Оценка
+          </button>
+        </div>
+        <!-- Полоска распределения -->
+        <div id="grade-distribution" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Список предметов -->
+      <div id="subjects-list" class="space-y-2.5"></div>
+
+      <button onclick="openSubjectModal()" class="glass-card spring-press w-full py-3.5 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 text-sky-400">
+        <span class="text-lg leading-none">+</span> Новый предмет
+      </button>
+    </section>
+
+    <!-- ВКЛАДКА 3: НАПОМИНАНИЯ -->
+    <section id="tab-reminders" class="hidden space-y-3.5">
+      <!-- Фильтры -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="reminder-filters"></div>
+
+      <!-- Список задач -->
+      <div id="reminders-list" class="space-y-2.5"></div>
+
+      <button onclick="openReminderModal()" class="glass-card spring-press w-full py-3.5 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 text-sky-400">
+        <span class="text-lg leading-none">+</span> Новое напоминание
+      </button>
+    </section>
+  </main>
+
+  <!-- Нижний плавающий док-бар -->
+  <nav class="fixed left-4 right-4 bottom-3 z-30 max-w-md mx-auto" style="margin-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="glass-dock rounded-[26px] p-1.5 grid grid-cols-3 gap-1">
+      <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn spring-press py-2.5 rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-all">
+        <span class="text-base">📅</span>
+        <span>Уроки</span>
+      </button>
+      <button onclick="switchTab('grades')" id="nav-grades" class="nav-btn spring-press py-2.5 rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-all">
+        <span class="text-base">📊</span>
+        <span>Оценки</span>
+      </button>
+      <button onclick="switchTab('reminders')" id="nav-reminders" class="nav-btn spring-press relative py-2.5 rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-all">
+        <span id="reminders-badge" class="hidden absolute top-1.5 right-6 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        <span class="text-base">🔔</span>
+        <span>Задачи</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ / ДОБАВЛЕНИЕ УРОКА -->
+  <div id="modal-lesson" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-[380px] rounded-[30px] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="lesson-modal-title" class="text-lg font-bold tracking-tight">Редактировать урок</h2>
+        <button onclick="closeModal('modal-lesson')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-sm opacity-75">✕</button>
+      </div>
+
+      <input type="hidden" id="lesson-id" />
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium opacity-70">Предмет</label>
+        <input type="text" id="lesson-subject" placeholder="Например: Алгебра" class="glass-input" />
+      </div>
+
+      <!-- Сетка с minmax(0, 1fr) чтобы время никогда не вылезало за границы -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Начало</label>
+          <input type="time" id="lesson-start" value="08:30" class="glass-input" />
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Конец</label>
+          <input type="time" id="lesson-end" value="09:15" class="glass-input" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Кабинет</label>
+          <input type="text" id="lesson-room" placeholder="Каб. 205" class="glass-input" />
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Цвет акцента</label>
+          <div class="select-wrap">
+            <select id="lesson-color" class="glass-input">
+              <option value="sky">Голубой</option>
+              <option value="indigo">Индиго</option>
+              <option value="purple">Фиолетовый</option>
+              <option value="rose">Розовый</option>
+              <option value="emerald">Изумрудный</option>
+              <option value="amber">Янтарный</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium opacity-70">Учитель или заметка</label>
+        <input type="text" id="lesson-note" placeholder="Например: Контрольная работа" class="glass-input" />
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button id="btn-delete-lesson" onclick="deleteCurrentLesson()" class="hidden spring-press px-4 py-3 rounded-2xl bg-rose-500/20 text-rose-400 text-sm font-semibold">
+          Удалить
+        </button>
+        <button onclick="saveLesson()" class="spring-press flex-1 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-sky-500/25">
+          Сохранить урок
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ ОЦЕНКУ -->
+  <div id="modal-grade" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-[380px] rounded-[30px] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold tracking-tight">Новая оценка</h2>
+        <button onclick="closeModal('modal-grade')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-sm opacity-75">✕</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium opacity-70">Предмет</label>
+        <div class="select-wrap">
+          <select id="grade-subject-id" class="glass-input"></select>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium opacity-70">Балл</label>
+        <div class="grid grid-cols-4 gap-2" id="grade-val-buttons">
+          <button type="button" onclick="selectGradeVal(5)" data-val="5" class="grade-val-btn py-2.5 rounded-2xl font-bold text-base border border-white/15 bg-emerald-500/25 text-emerald-300">5</button>
+          <button type="button" onclick="selectGradeVal(4)" data-val="4" class="grade-val-btn py-2.5 rounded-2xl font-bold text-base border border-white/15 bg-white/5">4</button>
+          <button type="button" onclick="selectGradeVal(3)" data-val="3" class="grade-val-btn py-2.5 rounded-2xl font-bold text-base border border-white/15 bg-white/5">3</button>
+          <button type="button" onclick="selectGradeVal(2)" data-val="2" class="grade-val-btn py-2.5 rounded-2xl font-bold text-base border border-white/15 bg-white/5">2</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Тип работы</label>
+          <div class="select-wrap">
+            <select id="grade-type" class="glass-input">
+              <option value="Ответ">Ответ</option>
+              <option value="Д/З">Д/З</option>
+              <option value="С/Р">С/Р</option>
+              <option value="К/Р">К/Р</option>
+              <option value="Тест">Тест</option>
+            </select>
+          </div>
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Дата</label>
+          <input type="text" id="grade-date" class="glass-input" />
+        </div>
+      </div>
+
+      <button onclick="saveGrade()" class="spring-press w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-sky-500/25">
+        Добавить оценку
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: НОВЫЙ ПРЕДМЕТ -->
+  <div id="modal-subject" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-[380px] rounded-[30px] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold tracking-tight">Добавить предмет</h2>
+        <button onclick="closeModal('modal-subject')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-sm opacity-75">✕</button>
+      </div>
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium opacity-70">Название предмета</label>
+        <input type="text" id="new-subject-name" placeholder="Например: Физика" class="glass-input" />
+      </div>
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium opacity-70">Цвет</label>
+        <div class="select-wrap">
+          <select id="new-subject-color" class="glass-input">
+            <option value="sky">Голубой</option>
+            <option value="indigo">Индиго</option>
+            <option value="purple">Фиолетовый</option>
+            <option value="rose">Розовый</option>
+            <option value="emerald">Изумрудный</option>
+            <option value="amber">Янтарный</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="saveNewSubject()" class="spring-press w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-sm font-semibold">
+        Создать предмет
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: НОВОЕ НАПОМИНАНИЕ -->
+  <div id="modal-reminder" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-[380px] rounded-[30px] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold tracking-tight">Новое напоминание</h2>
+        <button onclick="closeModal('modal-reminder')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-sm opacity-75">✕</button>
+      </div>
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium opacity-70">Что нужно сделать</label>
+        <input type="text" id="rem-title" placeholder="Например: Выучить стих Пушкина" class="glass-input" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Предмет</label>
+          <input type="text" id="rem-subject" placeholder="Литература" class="glass-input" />
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Категория</label>
+          <div class="select-wrap">
+            <select id="rem-category" class="glass-input">
+              <option value="Домашка">Домашка</option>
+              <option value="Контрольные">Контрольные</option>
+              <option value="Личное">Личное</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Срок</label>
+          <input type="text" id="rem-due" placeholder="Завтра, 18:00" class="glass-input" />
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <label class="block text-xs font-medium opacity-70">Приоритет</label>
+          <div class="select-wrap">
+            <select id="rem-priority" class="glass-input">
+              <option value="normal">Обычный</option>
+              <option value="high">Важно</option>
+              <option value="urgent">Срочно</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <button onclick="saveReminder()" class="spring-press w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-sm font-semibold">
+        Добавить задачу
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ И РЕЗЕРВНОЕ КОПИРОВАНИЕ -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-modal w-full max-w-[380px] rounded-[30px] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold tracking-tight">Данные и бэкап</h2>
+        <button onclick="closeModal('modal-settings')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-sm opacity-75">✕</button>
+      </div>
+      <p class="text-xs opacity-70 leading-relaxed">
+        Все расписание, оценки и задачи сохраняются локально внутри приложения. Вы можете скачать резервную копию перед переустановкой IPA в SideStore.
+      </p>
+      <div class="space-y-2.5">
+        <button onclick="exportData()" class="spring-press w-full py-3 rounded-2xl bg-sky-500/20 text-sky-400 text-sm font-semibold">
+          📤 Экспортировать JSON-бэкап
+        </button>
+        <label class="spring-press w-full py-3 rounded-2xl bg-white/10 text-sm font-semibold flex items-center justify-center cursor-pointer">
+          📥 Импортировать JSON-бэкап
+          <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+        </label>
+        <button onclick="resetDemoData()" class="spring-press w-full py-3 rounded-2xl bg-rose-500/15 text-rose-400 text-xs font-semibold">
+          Сбросить к демо-данным
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление Toast -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300">
+    <div class="glass-modal px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+      <span id="toast-text">Сохранено</span>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'study_os_v1';
+
+    const COLOR_MAP = {
+      sky: { dot: 'bg-sky-400', badge: 'bg-sky-500/20 text-sky-300', bar: 'bg-sky-400' },
+      indigo: { dot: 'bg-indigo-400', badge: 'bg-indigo-500/20 text-indigo-300', bar: 'bg-indigo-400' },
+      purple: { dot: 'bg-purple-400', badge: 'bg-purple-500/20 text-purple-300', bar: 'bg-purple-400' },
+      rose: { dot: 'bg-rose-400', badge: 'bg-rose-500/20 text-rose-300', bar: 'bg-rose-400' },
+      emerald: { dot: 'bg-emerald-400', badge: 'bg-emerald-500/20 text-emerald-300', bar: 'bg-emerald-400' },
+      amber: { dot: 'bg-amber-400', badge: 'bg-amber-500/20 text-amber-300', bar: 'bg-amber-400' }
+    };
+
+    const DAY_NAMES = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт', 6: 'Сб' };
+    const DAY_FULL = { 1: 'Понедельник', 2: 'Вторник', 3: 'Среда', 4: 'Четверг', 5: 'Пятница', 6: 'Суббота' };
+
+    const DEFAULT_STATE = {
+      theme: 'dark',
+      schedule: {
+        1: [
+          { id: 'l1', subject: 'Русский язык', start: '08:30', end: '09:15', room: 'Каб. 205', color: 'rose', note: 'Изложение' },
+          { id: 'l2', subject: 'Алгебра', start: '09:25', end: '10:10', room: 'Каб. 312', color: 'sky', note: 'Квадратные уравнения' },
+          { id: 'l3', subject: 'Физика', start: '10:30', end: '11:15', room: 'Каб. 401', color: 'indigo', note: 'Лабораторная №4' },
+          { id: 'l4', subject: 'Английский язык', start: '11:30', end: '12:15', room: 'Каб. 108', color: 'emerald', note: 'Устный зачёт' }
+        ],
+        2: [
+          { id: 'l5', subject: 'Геометрия', start: '08:30', end: '09:15', room: 'Каб. 312', color: 'sky', note: 'Теорема Пифагора' },
+          { id: 'l6', subject: 'История', start: '09:25', end: '10:10', room: 'Каб. 210', color: 'amber', note: 'Параграф 14–15' },
+          { id: 'l7', subject: 'Информатика', start: '10:30', end: '11:15', room: 'Каб. 305', color: 'purple', note: 'Python циклы' }
+        ],
+        3: [
+          { id: 'l8', subject: 'Химия', start: '08:30', end: '09:15', room: 'Каб. 404', color: 'emerald', note: 'Оксиды и кислоты' },
+          { id: 'l9', subject: 'Литература', start: '09:25', end: '10:10', room: 'Каб. 205', color: 'rose', note: 'Анализ главы' }
+        ],
+        4: [
+          { id: 'l10', subject: 'Алгебра', start: '08:30', end: '09:15', room: 'Каб. 312', color: 'sky', note: 'Подготовка к К/Р' },
+          { id: 'l11', subject: 'Биология', start: '09:25', end: '10:10', room: 'Каб. 308', color: 'emerald', note: '' }
+        ],
+        5: [
+          { id: 'l12', subject: 'Английский язык', start: '08:30', end: '09:15', room: 'Каб. 108', color: 'emerald', note: 'Словарь Unit 5' },
+          { id: 'l13', subject: 'Физика', start: '09:25', end: '10:10', room: 'Каб. 401', color: 'indigo', note: 'Решение задач' }
+        ],
+        6: [
+          { id: 'l14', subject: 'Проектная деятельность', start: '09:30', end: '11:00', room: 'Акт. зал', color: 'purple', note: 'Защита презентаций' }
+        ]
+      },
+      grades: [
+        { id: 's1', name: 'Алгебра', color: 'sky', items: [
+          { id: 'g1', val: 5, type: 'К/Р', date: '01.12' },
+          { id: 'g2', val: 4, type: 'С/Р', date: '03.12' },
+          { id: 'g3', val: 5, type: 'Ответ', date: '04.12' }
+        ]},
+        { id: 's2', name: 'Русский язык', color: 'rose', items: [
+          { id: 'g4', val: 4, type: 'Д/З', date: '02.12' },
+          { id: 'g5', val: 5, type: 'Тест', date: '04.12' }
+        ]},
+        { id: 's3', name: 'Физика', color: 'indigo', items: [
+          { id: 'g6', val: 5, type: 'К/Р', date: '29.11' },
+          { id: 'g7', val: 5, type: 'Ответ', date: '02.12' }
+        ]},
+        { id: 's4', name: 'Английский язык', color: 'emerald', items: [
+          { id: 'g8', val: 5, type: 'Тест', date: '01.12' },
+          { id: 'g9', val: 4, type: 'Д/З', date: '03.12' }
+        ]}
+      ],
+      reminders: [
+        { id: 'r1', title: 'Подготовиться к изложению', subject: 'Русский язык', category: 'Домашка', due: 'Завтра, 08:00', priority: 'urgent', done: false },
+        { id: 'r2', title: 'Решить №412–418 из задачника', subject: 'Алгебра', category: 'Домашка', due: 'Сегодня, 19:00', priority: 'high', done: false },
+        { id: 'r3', title: 'Повторить формулы по механике', subject: 'Физика', category: 'Контрольные', due: 'Пн, 10:00', priority: 'normal', done: false }
+      ]
+    };
+
+    let state = loadState();
+    let currentTab = 'schedule';
+    let selectedDay = getTodayDayIndex();
+    let selectedGradeValue = 5;
+    let reminderFilter = 'Все';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          theme: parsed.theme || 'dark',
+          schedule: parsed.schedule || DEFAULT_STATE.schedule,
+          grades: Array.isArray(parsed.grades) ? parsed.grades : DEFAULT_STATE.grades,
+          reminders: Array.isArray(parsed.reminders) ? parsed.reminders : DEFAULT_STATE.reminders
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getTodayDayIndex() {
+      const d = new Date().getDay();
+      return (d >= 1 && d <= 6) ? d : 1;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        icon.textContent = '☀️';
+        if (metaTheme) metaTheme.setAttribute('content', '#070a12');
+      } else {
+        html.classList.remove('dark');
+        icon.textContent = '🌙';
+        if (metaTheme) metaTheme.setAttribute('content', '#eef2f9');
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['schedule', 'grades', 'reminders'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          btn.classList.add('bg-white/15', 'text-sky-400', 'shadow-sm');
+          btn.classList.remove('opacity-65');
+        } else {
+          btn.classList.remove('bg-white/15', 'text-sky-400', 'shadow-sm');
+          btn.classList.add('opacity-65');
+        }
+      });
+
+      const titles = { schedule: 'Расписание', grades: 'Оценки', reminders: 'Задачи' };
+      document.getElementById('header-title').textContent = titles[tab];
+      updateSubtitle();
+      renderAll();
+    }
+
+    function updateSubtitle() {
+      const sub = document.getElementById('header-subtitle');
+      if (currentTab === 'schedule') {
+        const count = (state.schedule[selectedDay] || []).length;
+        sub.textContent = `${DAY_FULL[selectedDay]} • ${count} ${pluralize(count, 'урок', 'урока', 'уроков')}`;
+      } else if (currentTab === 'grades') {
+        const total = state.grades.reduce((acc, s) => acc + s.items.length, 0);
+        sub.textContent = `${state.grades.length} предметов • ${total} оценок`;
+      } else {
+        const active = state.reminders.filter(r => !r.done).length;
+        sub.textContent = `Активных задач: ${active}`;
+      }
+    }
+
+    function pluralize(n, one, few, many) {
+      const mod10 = n % 10, mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return one;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+      return many;
+    }
+
+    /* ---------- РАСПИСАНИЕ ---------- */
+    function renderSchedule() {
+      const selector = document.getElementById('day-selector');
+      const today = getTodayDayIndex();
+      selector.innerHTML = [1, 2, 3, 4, 5, 6].map(d => {
+        const active = d === selectedDay;
+        const isToday = d === today;
+        return `
+          <button onclick="selectDay(${d})" class="spring-press py-2 rounded-xl text-xs font-bold relative transition-all ${active ? 'bg-gradient-to-b from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/30' : 'opacity-75 hover:opacity-100'}">
+            ${DAY_NAMES[d]}
+            ${isToday && !active ? '<span class="block w-1 h-1 rounded-full bg-sky-400 mx-auto mt-0.5"></span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      const lessons = [...(state.schedule[selectedDay] || [])].sort((a, b) => a.start.localeCompare(b.start));
+      const list = document.getElementById('schedule-list');
+      const banner = document.getElementById('live-status-banner');
+
+      // Проверка текущего урока (если выбран сегодняшний день)
+      let liveLesson = null;
+      if (selectedDay === today) {
+        const now = new Date();
+        const curMins = now.getHours() * 60 + now.getMinutes();
+        liveLesson = lessons.find(l => {
+          const [sh, sm] = l.start.split(':').map(Number);
+          const [eh, em] = l.end.split(':').map(Number);
+          return curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em);
+        });
+      }
+
+      if (liveLesson) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Сейчас идёт</div>
+              <div class="text-sm font-bold">${escapeHtml(liveLesson.subject)}</div>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-white/10">${liveLesson.start}–${liveLesson.end}</span>
+        `;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      if (!lessons.length) {
+        list.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center opacity-70 text-sm">На этот день уроков пока нет 🎉</div>`;
+        return;
+      }
+
+      list.innerHTML = lessons.map((l, idx) => {
+        const c = COLOR_MAP[l.color] || COLOR_MAP.sky;
+        return `
+          <div onclick="openLessonModal('${l.id}')" class="glass-card spring-press rounded-2xl p-3.5 flex items-center gap-3.5 cursor-pointer">
+            <div class="w-12 text-center shrink-0">
+              <div class="text-xs font-bold">${l.start}</div>
+              <div class="text-[11px] opacity-55 mt-0.5">${l.end}</div>
+            </div>
+            <div class="w-1 h-10 rounded-full ${c.bar} shrink-0"></div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold opacity-45">${idx + 1}.</span>
+                <h3 class="font-bold text-[15px] truncate">${escapeHtml(l.subject)}</h3>
+              </div>
+              <div class="flex items-center gap-2 mt-1 text-xs opacity-70">
+                ${l.room ? `<span class="px-2 py-0.5 rounded-lg bg-white/10 font-medium">${escapeHtml(l.room)}</span>` : ''}
+                ${l.note ? `<span class="truncate">${escapeHtml(l.note)}</span>` : ''}
+              </div>
+            </div>
+            <span class="opacity-40 text-sm">›</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectDay(d) {
+      selectedDay = d;
+      updateSubtitle();
+      renderSchedule();
+    }
+
+    function openLessonModal(lessonId = null) {
+      const modal = document.getElementById('modal-lesson');
+      const title = document.getElementById('lesson-modal-title');
+      const delBtn = document.getElementById('btn-delete-lesson');
+
+      if (lessonId) {
+        const lesson = (state.schedule[selectedDay] || []).find(l => l.id === lessonId);
+        if (!lesson) return;
+        title.textContent = 'Редактировать урок';
+        document.getElementById('lesson-id').value = lesson.id;
+        document.getElementById('lesson-subject').value = lesson.subject;
+        document.getElementById('lesson-start').value = lesson.start;
+        document.getElementById('lesson-end').value = lesson.end;
+        document.getElementById('lesson-room').value = lesson.room || '';
+        document.getElementById('lesson-color').value = lesson.color || 'sky';
+        document.getElementById('lesson-note').value = lesson.note || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        title.textContent = 'Новый урок';
+        document.getElementById('lesson-id').value = '';
+        document.getElementById('lesson-subject').value = '';
+        document.getElementById('lesson-start').value = '08:30';
+        document.getElementById('lesson-end').value = '09:15';
+        document.getElementById('lesson-room').value = '';
+        document.getElementById('lesson-color').value = 'sky';
+        document.getElementById('lesson-note').value = '';
+        delBtn.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function saveLesson() {
+      const id = document.getElementById('lesson-id').value;
+      const subject = document.getElementById('lesson-subject').value.trim();
+      const start = document.getElementById('lesson-start').value || '08:30';
+      const end = document.getElementById('lesson-end').value || '09:15';
+      const room = document.getElementById('lesson-room').value.trim();
+      const color = document.getElementById('lesson-color').value;
+      const note = document.getElementById('lesson-note').value.trim();
+
+      if (!subject) {
+        showToast('Введите название предмета');
+        return;
+      }
+
+      if (!state.schedule[selectedDay]) state.schedule[selectedDay] = [];
+
+      if (id) {
+        const idx = state.schedule[selectedDay].findIndex(l => l.id === id);
+        if (idx !== -1) state.schedule[selectedDay][idx] = { id, subject, start, end, room, color, note };
+        showToast('Урок обновлён');
+      } else {
+        state.schedule[selectedDay].push({ id: 'l_' + Date.now(), subject, start, end, room, color, note });
+        showToast('Урок добавлен');
+      }
+
+      saveState();
+      closeModal('modal-lesson');
+      updateSubtitle();
+      renderSchedule();
+    }
+
+    function deleteCurrentLesson() {
+      const id = document.getElementById('lesson-id').value;
+      if (!id) return;
+      state.schedule[selectedDay] = (state.schedule[selectedDay] || []).filter(l => l.id !== id);
+      saveState();
+      closeModal('modal-lesson');
+      updateSubtitle();
+      renderSchedule();
+      showToast('Урок удалён');
+    }
+
+    /* ---------- ОЦЕНКИ ---------- */
+    function renderGrades() {
+      const allGrades = state.grades.flatMap(s => s.items.map(i => i.val));
+      const gpaEl = document.getElementById('overall-gpa');
+      const badgeEl = document.getElementById('gpa-badge');
+
+      if (allGrades.length) {
+        const avg = allGrades.reduce((a, b) => a + b, 0) / allGrades.length;
+        gpaEl.textContent = avg.toFixed(2);
+        if (avg >= 4.6) {
+          badgeEl.textContent = 'Отлично';
+          badgeEl.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+        } else if (avg >= 3.6) {
+          badgeEl.textContent = 'Хорошо';
+          badgeEl.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-400';
+        } else {
+          badgeEl.textContent = 'Нужно подтянуть';
+          badgeEl.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400';
+        }
+      } else {
+        gpaEl.textContent = '—';
+        badgeEl.textContent = 'Нет оценок';
+      }
+
+      // Распределение 5/4/3/2
+      const counts = { 5: 0, 4: 0, 3: 0, 2: 0 };
+      allGrades.forEach(v => { if (counts[v] !== undefined) counts[v]++; });
+      const total = allGrades.length || 1;
+      document.getElementById('grade-distribution').innerHTML = `
+        <div class="h-2 rounded-full overflow-hidden flex bg-white/10">
+          <div style="width:${(counts[5]/total)*100}%" class="bg-emerald-400"></div>
+          <div style="width:${(counts[4]/total)*100}%" class="bg-sky-400"></div>
+          <div style="width:${(counts[3]/total)*100}%" class="bg-amber-400"></div>
+          <div style="width:${(counts[2]/total)*100}%" class="bg-rose-400"></div>
+        </div>
+        <div class="flex justify-between text-[11px] opacity-70 pt-0.5">
+          <span>5: <b>${counts[5]}</b></span>
+          <span>4: <b>${counts[4]}</b></span>
+          <span>3: <b>${counts[3]}</b></span>
+          <span>2: <b>${counts[2]}</b></span>
+        </div>
+      `;
+
+      // Список предметов + калькулятор до 4.6
+      const list = document.getElementById('subjects-list');
+      list.innerHTML = state.grades.map(subj => {
+        const c = COLOR_MAP[subj.color] || COLOR_MAP.sky;
+        const vals = subj.items.map(i => i.val);
+        const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+
+        // Калькулятор: сколько пятёрок подряд нужно для среднего >= 4.6
+        let fixHint = '';
+        if (vals.length && avg < 4.6) {
+          let sum = vals.reduce((a, b) => a + b, 0);
+          let cnt = vals.length;
+          let need = 0;
+          while ((sum / cnt) < 4.6 && need < 25) {
+            sum += 5;
+            cnt += 1;
+            need++;
+          }
+          fixHint = `До 4.6 нужно: ${need} ${pluralize(need, 'пятёрка', 'пятёрки', 'пятёрок')}`;
+        } else if (vals.length) {
+          fixHint = 'Выходит пятёрка в четверти ✨';
+        }
+
+        return `
+          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full ${c.dot} shrink-0"></span>
+                <h3 class="font-bold text-sm truncate">${escapeHtml(subj.name)}</h3>
+              </div>
+              <span class="text-sm font-extrabold px-2.5 py-0.5 rounded-xl bg-white/10">
+                ${vals.length ? avg.toFixed(2) : '—'}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${subj.items.map(g => {
+                const gColor = g.val === 5 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+                             : g.val === 4 ? 'bg-sky-500/20 text-sky-300 border-sky-400/30'
+                             : g.val === 3 ? 'bg-amber-500/20 text-amber-300 border-amber-400/30'
+                             : 'bg-rose-500/20 text-rose-300 border-rose-400/30';
+                return `
+                  <button onclick="removeGrade('${subj.id}', '${g.id}')" title="Нажмите, чтобы удалить" class="spring-press px-2.5 py-1 rounded-xl border text-xs font-bold flex items-center gap-1 ${gColor}">
+                    <span>${g.val}</span>
+                    <span class="text-[10px] opacity-70 font-normal">${escapeHtml(g.type)}</span>
+                  </button>
+                `;
+              }).join('')}
+              <button onclick="openGradeModal('${subj.id}')" class="spring-press px-2.5 py-1 rounded-xl bg-white/10 text-xs font-semibold opacity-75 hover:opacity-100">+</button>
+            </div>
+
+            ${fixHint ? `<div class="text-[11px] opacity-65 pt-0.5">${fixHint}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openGradeModal(preselectSubjectId = null) {
+      if (!state.grades.length) {
+        showToast('Сначала добавьте предмет');
+        return;
+      }
+      const sel = document.getElementById('grade-subject-id');
+      sel.innerHTML = state.grades.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+      if (preselectSubjectId) sel.value = preselectSubjectId;
+
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      document.getElementById('grade-date').value = `${dd}.${mm}`;
+      selectGradeVal(5);
+      document.getElementById('modal-grade').classList.remove('hidden');
+    }
+
+    function selectGradeVal(val) {
+      selectedGradeValue = val;
+      document.querySelectorAll('.grade-val-btn').forEach(btn => {
+        const v = Number(btn.dataset.val);
+        if (v === val) {
+          btn.classList.add('bg-sky-500/30', 'border-sky-400', 'text-white');
+          btn.classList.remove('bg-white/5');
+        } else {
+          btn.classList.remove('bg-sky-500/30', 'border-sky-400', 'text-white');
+          btn.classList.add('bg-white/5');
+        }
+      });
+    }
+
+    function saveGrade() {
+      const subjId = document.getElementById('grade-subject-id').value;
+      const type = document.getElementById('grade-type').value;
+      const date = document.getElementById('grade-date').value.trim() || 'Сегодня';
+      const subj = state.grades.find(s => s.id === subjId);
+      if (!subj) return;
+
+      subj.items.push({ id: 'g_' + Date.now(), val: selectedGradeValue, type, date });
+      saveState();
+      closeModal('modal-grade');
+      updateSubtitle();
+      renderGrades();
+      showToast(`Оценка ${selectedGradeValue} добавлена`);
+    }
+
+    function removeGrade(subjId, gradeId) {
+      const subj = state.grades.find(s => s.id === subjId);
+      if (!subj) return;
+      subj.items = subj.items.filter(g => g.id !== gradeId);
+      saveState();
+      updateSubtitle();
+      renderGrades();
+      showToast('Оценка удалена');
+    }
+
+    function openSubjectModal() {
+      document.getElementById('new-subject-name').value = '';
+      document.getElementById('modal-subject').classList.remove('hidden');
+    }
+
+    function saveNewSubject() {
+      const name = document.getElementById('new-subject-name').value.trim();
+      const color = document.getElementById('new-subject-color').value;
+      if (!name) {
+        showToast('Введите название предмета');
+        return;
+      }
+      state.grades.push({ id: 's_' + Date.now(), name, color, items: [] });
+      saveState();
+      closeModal('modal-subject');
+      updateSubtitle();
+      renderGrades();
+      showToast('Предмет добавлен');
+    }
+
+    /* ---------- НАПОМИНАНИЯ ---------- */
+    function renderReminders() {
+      const activeCount = state.reminders.filter(r => !r.done).length;
+      const badge = document.getElementById('reminders-badge');
+      if (activeCount > 0) {
+        badge.textContent = activeCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const filters = ['Все', 'Домашка', 'Контрольные', 'Выполнено'];
+      document.getElementById('reminder-filters').innerHTML = filters.map(f => {
+        const active = reminderFilter === f;
+        return `
+          <button onclick="setReminderFilter('${f}')" class="spring-press px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all ${active ? 'bg-sky-500 text-white shadow-md shadow-sky-500/25' : 'glass-card opacity-75'}">
+            ${f}
+          </button>
+        `;
+      }).join('');
+
+      let filtered = state.reminders;
+      if (reminderFilter === 'Выполнено') {
+        filtered = state.reminders.filter(r => r.done);
+      } else if (reminderFilter !== 'Все') {
+        filtered = state.reminders.filter(r => !r.done && r.category === reminderFilter);
+      } else {
+        filtered = [...state.reminders].sort((a, b) => Number(a.done) - Number(b.done));
+      }
+
+      const list = document.getElementById('reminders-list');
+      if (!filtered.length) {
+        list.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center opacity-70 text-sm">В этом разделе задач пока нет ✨</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const prioBadge = r.priority === 'urgent'
+          ? '<span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[10px] font-bold">Срочно</span>'
+          : r.priority === 'high'
+          ? '<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 text-[10px] font-bold">Важно</span>'
+          : '';
+
+        return `
+          <div class="glass-card rounded-2xl p-3.5 flex items-start gap-3 ${r.done ? 'opacity-55' : ''}">
+            <button onclick="toggleReminder('${r.id}')" class="spring-press mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${r.done ? 'bg-emerald-500 border-emerald-500 text-white text-xs' : 'border-sky-400/70'}">
+              ${r.done ? '✓' : ''}
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold ${r.done ? 'line-through' : ''}">${escapeHtml(r.title)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] opacity-75">
+                ${r.subject ? `<span class="px-2 py-0.5 rounded-md bg-white/10 font-medium">${escapeHtml(r.subject)}</span>` : ''}
+                ${r.due ? `<span>⏰ ${escapeHtml(r.due)}</span>` : ''}
+                ${prioBadge}
+              </div>
+            </div>
+            <button onclick="deleteReminder('${r.id}')" class="opacity-45 hover:opacity-90 text-xs p-1">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setReminderFilter(f) {
+      reminderFilter = f;
+      renderReminders();
+    }
+
+    function toggleReminder(id) {
+      const item = state.reminders.find(r => r.id === id);
+      if (item) item.done = !item.done;
+      saveState();
+      updateSubtitle();
+      renderReminders();
+    }
+
+    function deleteReminder(id) {
+      state.reminders = state.reminders.filter(r => r.id !== id);
+      saveState();
+      updateSubtitle();
+      renderReminders();
+      showToast('Задача удалена');
+    }
+
+    function openReminderModal() {
+      document.getElementById('rem-title').value = '';
+      document.getElementById('rem-subject').value = '';
+      document.getElementById('rem-due').value = '';
+      document.getElementById('modal-reminder').classList.remove('hidden');
+    }
+
+    function saveReminder() {
+      const title = document.getElementById('rem-title').value.trim();
+      const subject = document.getElementById('rem-subject').value.trim();
+      const category = document.getElementById('rem-category').value;
+      const due = document.getElementById('rem-due').value.trim();
+      const priority = document.getElementById('rem-priority').value;
+
+      if (!title) {
+        showToast('Введите текст задачи');
+        return;
+      }
+      state.reminders.unshift({ id: 'r_' + Date.now(), title, subject, category, due, priority, done: false });
+      saveState();
+      closeModal('modal-reminder');
+      updateSubtitle();
+      renderReminders();
+      showToast('Напоминание создано');
+    }
+
+    /* ---------- НАСТРОЙКИ И БЭКАП ---------- */
+    function openSettingsModal() {
+      document.getElementById('modal-settings').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'study-os-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Бэкап скачан');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.schedule && parsed.grades && parsed.reminders) {
+            state = parsed;
+            saveState();
+            applyTheme();
+            renderAll();
+            closeModal('modal-settings');
+            showToast('Данные восстановлены');
+          } else {
+            showToast('Неверный формат файла');
+          }
+        } catch {
+          showToast('Ошибка чтения JSON');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoData() {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      applyTheme();
+      renderAll();
+      closeModal('modal-settings');
+      showToast('Сброшено к демо-данным');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAll() {
+      renderSchedule();
+      renderGrades();
+      renderReminders();
+    }
+
+    // Закрытие модалок по клику на фон
+    document.querySelectorAll('[id^="modal-"]').forEach(m => {
+      m.addEventListener('click', e => {
+        if (e.target === m) m.classList.add('hidden');
+      });
+    });
+
+    applyTheme();
+    switchTab('schedule');
+  </script>
+</body>
+</html>
